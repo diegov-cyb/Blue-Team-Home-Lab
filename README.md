@@ -1,8 +1,8 @@
 # Blue-Team-Home-Lab
 
-Enterprise-style cybersecurity home lab built using **Proxmox VE**, **pfSense**, **Windows Server 2022**, **Active Directory**, **Wazuh SIEM**, **Windows 11**, and **Linux** to simulate a segmented small-business environment.
+Enterprise-style cybersecurity home lab built using **Proxmox VE**, **pfSense**, **Windows Server 2022**, **Active Directory**, **Wazuh SIEM**, **Windows 11**, **Linux**, **Splunk Enterprise**, and **Jira Service Management Cloud** to simulate a segmented small-business environment.
 
-The goal of this project is to demonstrate enterprise infrastructure deployment, virtualization, Windows domain administration, network segmentation, centralized security monitoring, endpoint security, Group Policy administration, and blue-team operations.
+The goal of this project is to demonstrate enterprise infrastructure deployment, virtualization, Windows domain administration, network segmentation, centralized security monitoring, endpoint security, Group Policy administration, and blue-team operations, and IT service desk workflows.
 
 ---
 
@@ -26,7 +26,12 @@ The goal of this project is to demonstrate enterprise infrastructure deployment,
     - Phase 9 – Wazuh Windows 11 Endpoint Integration
     - Phase 10 – Sysmon Endpoint Telemetry
     - Phase 11 – Splunk Enterprise Detection & Alerting
-    - Phase 12 - Attack Simulation & Detection
+    - Phase 12 – Attack Simulation & Detection
+    - Phase 13 – IT Service Management & Active Directory Support
+    - Phase 14 – Active Directory & Access Management (Planned)
+    - Phase 15 – Microsoft Entra ID & Microsoft 365 (Planned)
+    - Phase 16 – Microsoft Intune & Endpoint Management (Planned)
+    - Phase 17 – SIEM & ITSM Integration (Planned)
 - Firewall Policy Summary
 - Troubleshooting & Validation Highlights
 - Future Expansion
@@ -146,6 +151,21 @@ The environment currently includes:
 
 # Current Lab Environment
 
+## Planned Cloud Infrastructure
+
+### Microsoft Cloud Services
+
+- Microsoft Entra ID
+- Microsoft 365 Administration
+- Microsoft Intune
+- Cloud Identity and Access Management
+- Multi-Factor Authentication (MFA)
+- Role-Based Access Control (RBAC)
+- Endpoint Compliance Policies
+- Cloud-Based Device Management
+
+Status: Planned – deployment and licensing requirements pending
+
 ## Infrastructure
 
 - Proxmox VE Hypervisor
@@ -195,6 +215,22 @@ The environment currently includes:
 - SPL Detection Queries
 - Scheduled Alerting
 - Email Alert Notifications
+
+> **Current Status:** Splunk Enterprise detection and alerting workflows were previously validated. The Enterprise trial license has since expired, and a Developer license request is pending. Additional Splunk testing and SIEM-to-ITSM integration will resume following license remediation.
+
+## IT Service Management
+
+### Jira Service Management Cloud
+
+- Project: Homelab IT Service Desk
+- Project Key: `IDSD`
+- Customer Portal
+- Service Request Management
+- Ticket Queues and Prioritization
+- Incident Management Workflows
+- Customer and Technician Accounts
+- Internal Notes and Customer Communication
+- Cloud-Hosted Infrastructure
 
 ## Windows Server
 
@@ -265,11 +301,21 @@ graph TD
     DC01 -->|Wazuh Agent| WAZUH
     WIN11 -->|Wazuh Agent / Sysmon + Windows Security Telemetry| WAZUH
     WIN11 -->|Splunk Universal Forwarder<br/>Windows Event Logs| SPLUNK
+
+    JIRA[Jira Service Management Cloud]
+    CUSTOMER[Simulated Employee]
+    TECH[IT Service Desk Technician]
+
+    CUSTOMER -->|HTTPS / Customer Portal| JIRA
+    TECH -->|HTTPS / Agent Interface| JIRA
+    TECH -.->|Manual AD Administration| DC01
 ```
 
 The environment separates administrative systems, client endpoints, and server infrastructure while allowing required communication through pfSense firewall policies.
 
 WIN11-01 authenticates against DC01 across VLAN boundaries and uses the domain controller for Active Directory DNS. Windows Security and Sysmon telemetry from WIN11-01 are collected by Wazuh for centralized endpoint monitoring and detection. In parallel, Windows Application, Security, and System logs are forwarded from WIN11-01 to Splunk Enterprise, where SPL queries are used for detection engineering, scheduled alerting, and security event analysis.
+
+Jira Service Management Cloud extends the homelab with enterprise-style IT service desk operations. Simulated employees submit requests through the customer portal, while technicians investigate, document, and resolve issues using existing Active Directory infrastructure. Automated SIEM-to-ITSM integration is planned for a future phase.
 
 ---
 
@@ -297,7 +343,19 @@ WIN11-01 authenticates against DC01 across VLAN boundaries and uses the domain c
 
 ✅ Phase 11 — Splunk Enterprise Detection & Alerting
 
-🔄 Phase 12 — Attack Simulation & Detection
+✅ Phase 12 — Attack Simulation & Detection
+
+✅ Phase 13 — IT Service Management & Active Directory Support
+
+🔄 Phase 14 — Active Directory Identity & Access Management
+
+📋 Phase 15 — Microsoft Entra ID & Microsoft 365 Administration
+
+📋 Phase 16 — Microsoft Intune & Endpoint Management
+
+📋 Phase 17 — SIEM & ITSM Integration
+
+
 
 ---
 
@@ -364,6 +422,18 @@ WIN11-01 authenticates against DC01 across VLAN boundaries and uses the domain c
 - Automated Splunk Log Event actions
 - Controlled cross-VLAN security testing
 - Detection tuning and false-positive reduction
+- Jira Service Management Cloud deployment
+- Customer portal configuration
+- Service request management
+- Ticket triage, assignment, and prioritization
+- Internal documentation and customer communication
+- PowerShell-based Active Directory account investigation
+- Domain password expiration troubleshooting
+- User-initiated domain password change
+- Post-remediation authentication validation
+- Windows Security Event ID 4723 analysis
+- End-to-end IT service desk ticket resolution
+- Customer resolution confirmation
 
 ---
 
@@ -1470,6 +1540,14 @@ Several issues encountered during testing required additional investigation and 
 
 ---
 
+## Phase 13 – IT Service Management & Active Directory Support
+
+Jira Service Management Cloud was configured and validated through an end-to-end Active Directory support scenario involving password expiration, PowerShell diagnostics, user-initiated remediation, Windows Security audit analysis, and customer confirmation.
+
+Detailed implementation documentation and supporting screenshots will be added in a subsequent update.
+
+---
+
 # Firewall Policy Summary
 
 | Source | Destination | Action | Purpose |
@@ -1594,6 +1672,19 @@ Planned enhancements include:
 - IDS/IPS implementation
 - Incident response exercises
 - Backup and recovery strategy
+- Employee onboarding and offboarding
+- Role-based Active Directory account provisioning
+- PowerShell administrative automation
+- Microsoft Entra ID tenant administration
+- Microsoft 365 user and license management
+- Multi-Factor Authentication (MFA)
+- Conditional Access policies
+- Hybrid identity management
+- Microsoft Intune device enrollment
+- Endpoint configuration and compliance policies
+- Microsoft Defender for Endpoint
+- Splunk-to-Jira integration
+- Automated security incident ticket creation
 
 ---
 
@@ -1668,4 +1759,5 @@ Key technical outcomes include:
 - Validated automated Splunk Log Event actions
 - Temporarily modified firewall policy for controlled testing and restored segmentation afterward
 
-The environment will continue to expand with vulnerability management, additional detection engineering, advanced attack simulation, SIEM analysis, alert tuning, and blue-team security operations to further simulate a production enterprise environment.
+The environment will continue to expand with enterprise identity and access management, employee onboarding and offboarding, PowerShell automation, Microsoft Entra ID, Microsoft 365 administration, Microsoft Intune endpoint management, vulnerability management, SIEM and ITSM integration, and advanced blue-team security operations.
+These planned enhancements will extend the existing on-premises infrastructure toward a hybrid enterprise environment incorporating cloud identity, endpoint administration, automated service desk workflows, and centralized security operations.

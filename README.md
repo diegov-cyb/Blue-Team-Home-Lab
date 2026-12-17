@@ -1542,9 +1542,328 @@ Several issues encountered during testing required additional investigation and 
 
 ## Phase 13 – IT Service Management & Active Directory Support
 
-Jira Service Management Cloud was configured and validated through an end-to-end Active Directory support scenario involving password expiration, PowerShell diagnostics, user-initiated remediation, Windows Security audit analysis, and customer confirmation.
+### Objective 
 
-Detailed implementation documentation and supporting screenshots will be added in a subsequent update.
+Extend the homelab beyond infrastructure deployment and security monitoring by implementing an enterprise-style IT service desk using Jira Service Management Cloud.
+
+The objective was to simulate a complete employee support request involving Active Directory authentication troubleshooting, PowerShell diagnostics, root cause analysis, security audit validation, and customer communication.
+
+---
+
+### Jira Service Management Deployment
+
+Jira Service Management Cloud was configured to simulate an internal IT service desk without requiring additional virtual infrastructure within Proxmox.
+
+Configuration included:
+
+- Created the HomeLab IT Service Desk project
+- Configured project key `IDSD`
+- Configured customer-facing request types
+- Established separate customer and technician accounts
+- Configured ticket queues and prioritization
+- Established service request and incident management workflows
+- Validated customer and technician communication
+- Utilized internal notes for technical documentation
+
+### Figure 37 – Jira Service Customer Portal
+
+<p align="center">
+<img src="images/jira/phase13-customer-portal-overview.png" width="900">
+</p>
+
+The customer portal provides a centralized interface for employees to submit IT support requests and communicate with service desk technicians.
+
+| Field | Value |
+|---|---|
+| Ticket | IDSD-1 |
+| Request Type | Reset password |
+| Priority | Medium |
+| Affected Workstation | WIN11-01 |
+| Active Directory Domain | homelab.local |
+| Domain Controller | DC01 |
+| Investigation Status | In Progress |
+
+### Figure 38 – Employee Password Reset Request
+
+<p align="center">
+<img src="images/jira/phase13-employee-password-reset-ticket.png" width="900">
+</p>
+
+The support request was reviewed, prioritized, and investigated using Active Directory infrastructure.
+
+---
+
+### Active Directory Account Investigation
+
+Before performing an administrative password reset, the affected domain account was investigated using the Active Directory PowerShell module on DC01.
+
+The investigation focused on:
+
+- Account enabled status
+- Account lockout status
+- Failed authentication attempts
+- Last failed authentication attempt
+- Password last set date
+- Password expiration status
+
+The `Get-ADUser` cmdlet was used to retrieve the relevant account properties.
+
+### Figure 39 - PowerShell Active Directory Account Investigation
+
+<p align="center">
+<img src="images/jira/ad-powershell-account-investigation.png" width="900">
+</p>
+
+The investigation confirmed that the account was enabled and was not locked out.
+
+This allowed account lockout and account disablement to be ruled out as the immediate cause of the authentication issue.
+
+---
+
+### Password Expiration Analysis
+
+Additional PowerShell queries were performed to investigate the account's password expiration status.
+
+Relevant Active Directory properties included:
+
+- `PasswordExpired`
+- `PasswordNeverExpires`
+- `PasswordLastSet`
+- `msDS-UserPasswordExpiryTimeComputed`
+
+### Figure 40 - Active Directory Password Expiration Analysis
+
+<p align="center">
+<img src="images/jira/ad-powershell-password-expiration.png" width="900">
+</p>
+
+The investigation identified the following account conditions:
+
+| Account Property | Result |
+|---|---|
+| Enabled | True |
+| LockedOut | False |
+| PasswordExpired | True |
+| PasswordNeverExpires | False |
+
+The results indicated that the account remained enabled but its domain password had expired.
+
+---
+
+### Root Cause Validation
+
+The authentication issue was reproduced directly on WIN11-01 using the affected domain account.
+
+Windows displayed a notification indicating that the password had expired and needed to be changed before authentication could continue.
+
+### Figure 41 – Windows Domain Password Expiration
+
+<p align="center">
+<img src="images/jira/win11-domain-password-expired.png" width="850">
+</p>
+
+This confirmed the root cause identified during the PowerShell investigation.
+
+### Figure 42 – Root Cause Documentation in Jira
+
+<p align="center">
+<img src="images/jira/jira-confirmed-password-expiration-root-cause.png" width="900">
+</p>
+
+The confirmed root cause was documented using an internal Jira note to maintain a record of the technical investigation.
+
+---
+
+### Password Remediation
+
+Because the user retained knowledge of the existing password, an administrative password reset was not required. 
+
+The customer was instructed to complete a user-initiated password change through the Windows authentication interface. 
+
+This approach restored account access without disabling password expiration, weakening domain security policies, or performing an unnecessary administrative reset.
+
+### Figure 43 – Successful Domain Password Change
+
+<p align="center">
+<img src="images/jira/win11-domain-password-change-success.png" width="850">
+</p>
+
+Windows confirmed that the domain account password had been successfully changed.
+
+---
+
+### Domain Authentication Verification
+
+Following remediation, successful domain authentication was verified directly from WIN11-01.
+
+Validation commands included:
+
+```cmd
+whoami
+hostname
+echo %LOGONSERVER%
+```
+
+These commands were used to confirm:
+
+- The authenticated domain user
+- The workstation hostname
+- The authenticating domain controller
+
+### Figure 44 – Domain Authentication Verification
+
+<p align="center">
+<img src="images/jira/win11-domain-authentication-verification.png" width="850">
+</p>
+
+Successful authentication confirmed that the user regained access to WIN11-01 using the updated domain credentials.
+
+---
+
+### Post-Remediation Active Directory Validation
+
+The affected account was queried again using PowerShell on DC01.
+
+The investigation verified:
+
+| Account Property | Result |
+|---|---|
+| Enabled | True |
+| LockedOut | False |
+| PasswordExpired | False |
+| PasswordLastSet | Updated |
+
+### Figure 45 – Post-Remediation Active Directory Verification
+
+<p align="center">
+<img src="images/jira/ad-powershell-post-remediation-verification.png" width="900">
+</p>
+
+The updated Active Directory account properties confirmed that the expired password condition had been resolved.
+
+---
+
+### Windows Security Audit Validation
+
+Windows Security logs on DC01 were investigated to identify audit evidence associated with the password change. 
+
+Windows Security Event ID 4723 records an attempt to change an account's password. 
+
+The following PowerShell query was used to retrieve recent password change events: 
+
+```powershell 
+Get-WinEvent -FilterHashtable @{
+    LogName = 'Security' 
+    Id = 4723 
+    StartTime = (Get-Date).AddHours(-3)
+ } | Select-Object TimeCreated, Id, Message | Format-List
+ ```
+
+### Figure 46 – Windows Security Event ID 4723
+
+<p align="center">
+<img src="images/jira/dc01-security-event-4723-password-change.png" width="900">
+</p>
+
+The event identified password change activity associated with the affected domain account.
+
+Combined with successful workstation authentication and updated Active Directory account properties, this provided additional audit evidence supporting successful remediation.
+
+Selected account identifiers were obscured for privacy.
+
+---
+
+### Ticket Resolution
+
+The technical investigation, confirmed root cause, remediation steps, and validation results were documented within Jira Service Management. 
+
+The customer confirmed that the password had been successfully changed and workstation access had been restored. 
+
+The technician subsequently transitioned the request to Resolved with a resolution of Done.
+
+### Figure 47 – Technician Incident Resolution
+
+<p align="center">
+<img src="images/jira/jira-idsd-1-incident-resolved.png" width="900">
+</p>
+
+The technician interface confirmed successful completion of the support request.
+
+### Figure 48 – Customer Portal Resolution Confirmation
+
+<p align="center">
+<img src="images/jira/jira-customer-portal-incident-resolved.png" width="900">
+</p>
+
+The customer portal reflected the resolved ticket status, customer confirmation, and final communication.
+
+This validated the service desk workflow from initial request submission through final resolution.
+
+---
+
+### IT Service Desk Workflow
+
+```mermaid
+graph TD
+
+    A[Employee Authentication Issue]
+    B[Jira Service Request] 
+    C[Ticket Triage and Investigation] 
+    D[Active Directory PowerShell Diagnostics] 
+    E[Password Expiration Identified] 
+    F[User-Initiated Password Change] 
+    G[Domain Authentication Verification] 
+    H[Active Directory and Security Audit Validation] 
+    I[Customer Confirmation] 
+    J[Ticket Resolution] 
+    
+    A --> B 
+    B --> C 
+    C --> D 
+    D --> E 
+    E --> F 
+    F --> G 
+    G --> H 
+    H --> I 
+    I --> J
+```
+
+---
+
+### Troubleshooting & Technical Limitations
+
+Several important troubleshooting and operational considerations were identified during this phase: 
+
+- Authentication failures do not necessarily indicate an incorrect password or locked account. Active Directory account properties must be investigated before selecting a remediation method. 
+- Password expiration was confirmed through both PowerShell investigation and direct workstation authentication testing. 
+- A user-initiated password change resolved the issue without modifying existing domain security policies. 
+- Successful remediation was independently validated through workstation authentication and Active Directory account properties. 
+- Windows Security Event ID 4723 provided additional audit evidence associated with the password change. 
+- Splunk Enterprise searches were unavailable because the Enterprise trial license had expired. 
+- Local Windows Security logs were used to continue the investigation despite the SIEM licensing limitation. 
+- A Splunk Developer license request was submitted. Centralized correlation of the password change event and automated SIEM-to-ITSM integration remain planned enhancements.
+
+---
+
+### Outcome
+
+- Successfully configured Jira Service Management Cloud 
+- Established a customer-facing IT service desk 
+- Validated customer and technician workflows 
+- Simulated an end-to-end employee support request 
+- Performed ticket triage, assignment, and prioritization 
+- Investigated Active Directory account properties using PowerShell 
+- Differentiated account lockout from password expiration 
+- Identified and confirmed the authentication failure root cause 
+- Restored domain workstation access 
+- Preserved existing domain security policies 
+- Validated successful remediation through Active Directory 
+- Analyzed Windows Security Event ID 4723 
+- Maintained internal technical documentation 
+- Validated customer communication and resolution confirmation 
+- Successfully completed the IT service desk request lifecycle 
+
+This phase demonstrated the integration of enterprise infrastructure administration, structured IT service management, technical troubleshooting, security auditing, and customer support within a simulated business environment.
 
 ---
 
@@ -1655,6 +1974,18 @@ This confirmed both the policy source and the effective Windows audit configurat
 
 ---
 
+## Active Directory Password Expiration
+
+A simulated employee reported being unable to authenticate to the domain workstation. 
+
+PowerShell diagnostics confirmed that the account was enabled and not locked out, but its domain password had expired. 
+
+The issue was reproduced on WIN11-01 and resolved through a user-initiated password change without modifying existing domain security policies. 
+
+Successful remediation was validated through workstation authentication, Active Directory account properties, Windows Security Event ID 4723, and customer confirmation through Jira Service Management. 4. Update Key Takeaways
+
+---
+
 # Future Expansion
 
 Planned enhancements include:
@@ -1717,6 +2048,10 @@ Key technologies include:
 - Splunk Enterprise
 - Splunk Universal Forwarder
 - SPL
+- Jira Service Management Cloud
+- IT Service Management (ITSM)
+- Active Directory PowerShell Module
+- Windows PowerShell
 
 Key technical outcomes include:
 
@@ -1758,6 +2093,15 @@ Key technical outcomes include:
 - Tuned detection logic to reduce expected or benign activity
 - Validated automated Splunk Log Event actions
 - Temporarily modified firewall policy for controlled testing and restored segmentation afterward
+- Configured a cloud-based IT service desk 
+- Simulated an end-to-end employee support request 
+- Performed ticket triage, assignment, and prioritization 
+- Investigated Active Directory account properties using PowerShell 
+- Identified and resolved domain password expiration 
+- Restored workstation access without weakening security policies
+- Validated password remediation through Windows Security audit evidence 
+- Documented technical findings and remediation procedures in Jira 
+- Validated customer communication and ticket resolution
 
 The environment will continue to expand with enterprise identity and access management, employee onboarding and offboarding, PowerShell automation, Microsoft Entra ID, Microsoft 365 administration, Microsoft Intune endpoint management, vulnerability management, SIEM and ITSM integration, and advanced blue-team security operations.
 These planned enhancements will extend the existing on-premises infrastructure toward a hybrid enterprise environment incorporating cloud identity, endpoint administration, automated service desk workflows, and centralized security operations.
